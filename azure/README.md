@@ -1,125 +1,125 @@
 # Azure Budget Alerts
 
-สร้าง budget รายเดือน 1 ตัว ครอบคลุมทั้ง subscription
+Creates 1 monthly budget that covers the whole subscription.
 
-[← กลับหน้าหลัก](../README.md)
+[← Back to main page](../README.md)
 
-## ก่อนเริ่ม
+## Before you start
 
-- สิทธิ์ **Owner** หรือ **Contributor** บน subscription
-- ถ้าเพิ่งสร้าง subscription อาจต้องรอถึง 48 ชั่วโมงก่อนสร้าง budget ได้
+- You need the **Owner** or **Contributor** role on the subscription.
+- If the subscription is new, you may have to wait up to 48 hours before you can create a budget.
 
-## เลือกวิธีติดตั้ง
+## Choose an installation method
 
-| | แบบที่ 1: Cloud Shell (แนะนำ) | แบบที่ 2: หน้าเว็บ |
+| | Option 1: Cloud Shell (recommended) | Option 2: Web console |
 |---|---|---|
-| ไฟล์ที่ใช้ | `deploy.sh` ไฟล์เดียว | `azuredeploy.json` |
-| เหมาะกับ | รันคำสั่งเดียวจบ | คนที่อยากกดเอง |
+| File needed | `deploy.sh` only | `azuredeploy.json` |
+| Best for | Doing it all with one command | People who prefer to click through it |
 
-ใช้แบบใดแบบหนึ่งเท่านั้น
+Use only one of the two options.
 
-## แบบที่ 1: Cloud Shell
+## Option 1: Cloud Shell
 
-### ขั้นที่ 1: เปิด Cloud Shell
+### Step 1: Open Cloud Shell
 
-1. เข้า [Azure Portal](https://portal.azure.com) แล้วกดไอคอน **Cloud Shell** `>_` ที่แถบด้านบน
-2. เลือก **Bash**
-3. เลือก **No storage account required** แล้วเลือก subscription
+1. Open the [Azure Portal](https://portal.azure.com) and click the **Cloud Shell** icon `>_` in the top bar
+2. Select **Bash**
+3. Select **No storage account required**, then select your subscription
 
 > [!WARNING]
-> อย่าเลือก **Mount storage account** เพราะ storage มีค่าใช้จ่าย
+> Do not select **Mount storage account**, because storage costs money.
 
-### ขั้นที่ 2: อัปโหลดไฟล์
+### Step 2: Upload the file
 
-กด **Manage files > Upload** แล้วเลือก `deploy.sh`
+Click **Manage files > Upload** and select `deploy.sh`.
 
-ไฟล์จะหายไปเมื่อปิด Cloud Shell แต่ budget ยังอยู่ ครั้งต่อไปให้อัปโหลดใหม่
+The file is lost when you close Cloud Shell, but the budget stays. Upload the file again next time.
 
-### ขั้นที่ 3: รัน
+### Step 3: Run it
 
-เปลี่ยนเป็นอีเมลของคุณก่อน
+Replace the address with your own email first.
 
 ```bash
 bash deploy.sh --email you@example.com
 ```
 
-รอจนขึ้น `Done.` ถ้ามีหลาย subscription ให้รันซ้ำโดยเพิ่ม `--subscription SUBSCRIPTION_ID`
+Wait until you see `Done.` If you have several subscriptions, run it again for each one with `--subscription SUBSCRIPTION_ID`.
 
-### ขั้นที่ 4: ตรวจผล
+### Step 4: Check the result
 
-1. เปิด **Cost Management > Budgets** เลือก scope เป็น subscription ต้องเห็น `budget-alerts-monthly`
-2. เพิ่ม `azure-noreply@microsoft.com` เป็นผู้ส่งที่เชื่อถือ เพื่อไม่ให้เมลเข้า Junk
+1. Open **Cost Management > Budgets** and set the scope to your subscription. You should see `budget-alerts-monthly`
+2. Add `azure-noreply@microsoft.com` as a trusted sender so the emails do not go to Junk
 
-### ค่าที่ตั้งได้
+### Options
 
-| ตัวเลือก | Default | ค่าที่รับ |
+| Option | Default | Accepted values |
 |---|---|---|
-| `--email` | ไม่มี | **ต้องใส่** อีเมล 1 ที่อยู่ |
-| `--monthly` | `0` | จำนวนเต็ม `0` ถึง `999999` ตามสกุลเงินที่เรียกเก็บ |
-| `--warn1` | `50` | `0` ถึง `99` (`0` = ปิด) |
-| `--warn2` | `80` | `0` ถึง `99` (`0` = ปิด) |
-| `--subscription` | ตัวที่ใช้อยู่ | subscription ID |
+| `--email` | None | **Required**, 1 email address |
+| `--monthly` | `0` | Whole number from `0` to `999999`, in your billing currency |
+| `--warn1` | `50` | `0` to `99` (`0` = off) |
+| `--warn2` | `80` | `0` to `99` (`0` = off) |
+| `--subscription` | Current subscription | Subscription ID |
 
-### เปลี่ยนงบ
+### Change the budget
 
-รันซ้ำพร้อมค่าทั้งหมดที่ต้องการ script จะใช้วันเริ่มงบเดิมให้เอง
+Run the script again with all the values you want. The script reuses the original budget start date for you.
 
 ```bash
 bash deploy.sh --email you@example.com --monthly 100
 ```
 
-### ลบออก
+### Remove
 
 ```bash
 bash deploy.sh --delete
 ```
 
-## แบบที่ 2: หน้าเว็บ Azure Portal
+## Option 2: Azure Portal
 
-### ขั้นที่ 1: เปิดหน้า deploy
+### Step 1: Open the deployment page
 
-เข้า [Azure Portal](https://portal.azure.com) แล้วค้นหา **Deploy a custom template**
+Open the [Azure Portal](https://portal.azure.com) and search for **Deploy a custom template**.
 
-### ขั้นที่ 2: อัปโหลด template
+### Step 2: Upload the template
 
-1. เลือก **Build your own template in the editor**
-2. กด **Load file** แล้วเลือก `azuredeploy.json`
-3. กด **Save**
+1. Select **Build your own template in the editor**
+2. Click **Load file** and select `azuredeploy.json`
+3. Click **Save**
 
-### ขั้นที่ 3: ใส่ค่า
+### Step 3: Enter the values
 
-| ช่อง | ใส่อะไร |
+| Field | Value |
 |---|---|
-| Subscription | subscription ที่ต้องการเฝ้าดู |
-| Region | ใกล้ที่สุด เช่น **Southeast Asia** (ใช้เก็บประวัติ deploy เท่านั้น) |
-| Alert Email | **อีเมลของคุณ** |
-| ช่องอื่น | ปล่อยค่าเริ่มต้นไว้ได้ |
+| Subscription | The subscription you want to monitor |
+| Region | The nearest one, such as **Southeast Asia** (only used to store the deployment history) |
+| Alert Email | **Your email** |
+| Other fields | You can keep the defaults |
 
-กด **Review + create** แล้ว **Create**
+Click **Review + create**, then **Create**.
 
-### ขั้นที่ 4: จดวันเริ่มงบ
+### Step 4: Write down the budget start date
 
-เมื่อ deploy เสร็จ เปิดแท็บ **Outputs** แล้วจดค่า `budgetStartDate` ไว้ ต้องใช้ตอนเปลี่ยนงบ
+When the deployment finishes, open the **Outputs** tab and write down the `budgetStartDate` value. You will need it to change the budget.
 
-### ขั้นที่ 5: ตรวจผล
+### Step 5: Check the result
 
-ทำเหมือนขั้นที่ 4 ของแบบที่ 1
+Follow step 4 of Option 1.
 
-### เปลี่ยนงบ
+### Change the budget
 
-ทำซ้ำตั้งแต่ขั้นที่ 1 แล้วใส่ `startDate` เป็น**วันเดิม**ที่จดไว้ เพราะ Azure อาจไม่ยอมให้เปลี่ยนวันเริ่มหลังสร้างแล้ว
+Repeat from step 1 and set `startDate` to the **same date** you wrote down, because Azure may not allow the start date to change after the budget is created.
 
-### ลบออก
+### Remove
 
-เปิด **Cost Management > Budgets** แล้วลบ `budget-alerts-monthly`
+Open **Cost Management > Budgets** and delete `budget-alerts-monthly`.
 
-## ข้อจำกัด
+## Limitations
 
-- Azure ไม่มีงบรายวัน
-- ข้อมูลค่าใช้จ่ายมักมาช้า 8 ถึง 24 ชั่วโมง และ Azure ตรวจงบทุก 24 ชั่วโมง
-- ถ้างบเป็น `0` และมีค่าใช้จ่ายประจำ จะได้รับแจ้งเตือนทุกเดือน
+- Azure does not offer daily budgets.
+- Cost data usually arrives 8 to 24 hours late, and Azure evaluates budgets every 24 hours.
+- If the budget is `0` and you have regular spend, you will get alerts every month.
 
-## เอกสารอ้างอิง
+## References
 
 - [Microsoft.Consumption/budgets](https://learn.microsoft.com/azure/templates/microsoft.consumption/budgets)
 - [Create and manage budgets](https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets)
