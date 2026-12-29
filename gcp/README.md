@@ -1,103 +1,103 @@
 # Google Cloud Budget Alerts
 
-สร้าง budget รายเดือน 1 ตัว ครอบคลุมทั้ง billing account ด้วย `gcloud`
+Creates 1 monthly budget that covers the whole billing account, using `gcloud`.
 
-[← กลับหน้าหลัก](../README.md)
+[← Back to main page](../README.md)
 
-## ก่อนเริ่ม
+## Before you start
 
-- **Project** 1 ตัวที่ผูกกับ billing account แล้ว และคุณมีสิทธิ์ **Owner** หรือ **Editor**
-- สิทธิ์ **Billing Account Administrator** หรือ **Billing Account Costs Manager** บน billing account
+- You need 1 **project** that is already linked to a billing account, with the **Owner** or **Editor** role on it.
+- You need the **Billing Account Administrator** or **Billing Account Costs Manager** role on the billing account.
 
-## เลือกวิธีติดตั้ง
+## Choose an installation method
 
-| | แบบที่ 1: Cloud Shell (แนะนำ) | แบบที่ 2: หน้าเว็บ |
+| | Option 1: Cloud Shell (recommended) | Option 2: Web console |
 |---|---|---|
-| ไฟล์ที่ใช้ | `deploy.sh` ไฟล์เดียว | ไม่ใช้ไฟล์ กรอกเองทั้งหมด |
-| เหมาะกับ | รันคำสั่งเดียวจบ | คนที่อยากกดเอง |
+| File needed | `deploy.sh` only | None, you fill in everything yourself |
+| Best for | Doing it all with one command | People who prefer to click through it |
 
-ใช้แบบใดแบบหนึ่งเท่านั้น
+Use only one of the two options.
 
-## แบบที่ 1: Cloud Shell
+## Option 1: Cloud Shell
 
-### ขั้นที่ 1: เปิด Cloud Shell
+### Step 1: Open Cloud Shell
 
-1. เข้า [Google Cloud Console](https://console.cloud.google.com) แล้วเลือก project ที่แถบด้านบน
-2. กดไอคอน **Activate Cloud Shell** `>_`
+1. Open the [Google Cloud Console](https://console.cloud.google.com) and select your project in the top bar
+2. Click the **Activate Cloud Shell** icon `>_`
 
-### ขั้นที่ 2: อัปโหลดไฟล์
+### Step 2: Upload the file
 
-กดเมนู **⋮ > Upload** แล้วเลือก `deploy.sh`
+Open the **⋮ > Upload** menu and select `deploy.sh`.
 
-### ขั้นที่ 3: รัน
+### Step 3: Run it
 
-เปลี่ยนเป็นอีเมลของคุณก่อน
+Replace the address with your own email first.
 
 ```bash
 bash deploy.sh --email you@example.com
 ```
 
-ถ้ามีหน้าต่าง **Authorize Cloud Shell** ให้กด **Authorize** แล้วรอจนขึ้น `Done.`
+If the **Authorize Cloud Shell** window appears, click **Authorize**. Then wait until you see `Done.`
 
-### ขั้นที่ 4: ตรวจผล
+### Step 4: Check the result
 
-เปิด **Billing > Budgets & alerts** ต้องเห็น `budget-alerts-monthly`
+Open **Billing > Budgets & alerts**. You should see `budget-alerts-monthly`.
 
-### ค่าที่ตั้งได้
+### Options
 
-| ตัวเลือก | Default | ค่าที่รับ |
+| Option | Default | Accepted values |
 |---|---|---|
-| `--email` | ไม่มี | **ต้องใส่** อีเมล 1 ที่อยู่ |
-| `--monthly` | `0` | จำนวนเต็ม `0` ถึง `999999` ตามสกุลเงินของ billing account |
-| `--warn1` | `50` | `0` ถึง `99` (`0` = ปิด) |
-| `--warn2` | `80` | `0` ถึง `99` (`0` = ปิด) |
-| `--project` | ตัวที่เลือกอยู่ | project ID |
-| `--billing-account` | ตัวที่ผูกกับ project | `XXXXXX-XXXXXX-XXXXXX` |
+| `--email` | None | **Required**, 1 email address |
+| `--monthly` | `0` | Whole number from `0` to `999999`, in the billing account's currency |
+| `--warn1` | `50` | `0` to `99` (`0` = off) |
+| `--warn2` | `80` | `0` to `99` (`0` = off) |
+| `--project` | Currently selected project | Project ID |
+| `--billing-account` | The one linked to the project | `XXXXXX-XXXXXX-XXXXXX` |
 
-### เปลี่ยนงบ
+### Change the budget
 
-รันซ้ำพร้อมค่าทั้งหมดที่ต้องการ
+Run the script again with all the values you want.
 
 ```bash
 bash deploy.sh --email you@example.com --monthly 100
 ```
 
-### ลบออก
+### Remove
 
 ```bash
 bash deploy.sh --delete
 ```
 
-### แก้ปัญหา
+### Troubleshooting
 
-| อาการ | วิธีแก้ |
+| Problem | Solution |
 |---|---|
-| `No project selected` | เพิ่ม `--project PROJECT_ID` |
-| `No billing account found` | ดูหมายเลขด้วย `gcloud billing accounts list` แล้วเพิ่ม `--billing-account` |
-| API ยังไม่พร้อมใช้ | รอ 1 ถึง 2 นาทีแล้วรันซ้ำ |
-| `permission` หรือ `403` | ตรวจสิทธิ์บน billing account ตามหัวข้อก่อนเริ่ม |
+| `No project selected` | Add `--project PROJECT_ID` |
+| `No billing account found` | Find the ID with `gcloud billing accounts list`, then add `--billing-account` |
+| The API is not ready yet | Wait 1 to 2 minutes, then run the script again |
+| `permission` or `403` | Check your role on the billing account, as described in [Before you start](#before-you-start) |
 
-## แบบที่ 2: หน้าเว็บ Google Cloud Console
+## Option 2: Google Cloud Console
 
-Google Cloud ไม่มีหน้าอัปโหลด template แบบ AWS และ Azure จึงต้องกรอกเอง
+Unlike AWS and Azure, Google Cloud has no page for uploading a template, so you fill in the values yourself.
 
-1. เปิด **Billing > Budgets & alerts** แล้วกด **Create budget**
-2. ตั้งชื่อ `budget-alerts-monthly` เลือกช่วงเวลา **Monthly** และเลือกทุก project
-3. ในส่วน credit ให้เอาเครื่องหมายหน้า promotion ออก เพื่อให้เห็นการใช้งานจริง
-4. ใส่งบ `1`
-5. ตั้ง threshold `1%` สองแถว แถวแรกเป็น **Actual** แถวที่สองเป็น **Forecasted**
-6. เลือกส่งอีเมลถึง billing admins and users แล้วกด **Finish**
+1. Open **Billing > Budgets & alerts** and click **Create budget**
+2. Name it `budget-alerts-monthly`, set the time range to **Monthly**, and select all projects
+3. In the credits section, clear the promotions checkbox so that you see your actual usage
+4. Set the budget amount to `1`
+5. Add two threshold rows at `1%`: set the first to **Actual** and the second to **Forecasted**
+6. Choose to email billing admins and users, then click **Finish**
 
-แบบนี้จะเตือนที่ 0.01 เหมือนงบ `0` ของแบบที่ 1 ถ้าจะตั้งงบจริง ให้ใส่งบที่ต้องการแล้วเปลี่ยน threshold เป็น 50%, 80% และ 100%
+This alerts at 0.01, the same as a budget of `0` in Option 1. To set a real budget, enter the amount you want and change the thresholds to 50%, 80% and 100%.
 
-## ข้อจำกัด
+## Limitations
 
-- Google Cloud ไม่มีงบรายวัน
-- ข้อมูลค่าใช้จ่ายไม่ใช่ real-time การเตือนจึงมาช้ากว่าการใช้งานจริง
-- การใช้งานที่ยังอยู่ใน free tier จะไม่เตือน
-- ถ้าใช้ credit โปรโมชันหรือ free trial อยู่ จะยังเตือน เพื่อให้รู้ว่า credit กำลังลด
+- Google Cloud does not offer daily budgets.
+- Cost data is not real-time, so alerts arrive later than the actual usage.
+- Usage that is still within the free tier does not trigger alerts.
+- If you are using promotional credits or a free trial, you still get alerts, so you know your credit is being used up.
 
-## เอกสารอ้างอิง
+## References
 
 - [Cloud Billing budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets)
 - [gcloud billing budgets create](https://docs.cloud.google.com/sdk/gcloud/reference/billing/budgets/create)

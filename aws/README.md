@@ -1,120 +1,120 @@
 # AWS Budget Alerts
 
-สร้าง AWS Budgets 2 ตัว (รายวันและรายเดือน) ด้วย CloudFormation
+Creates 2 AWS Budgets (daily and monthly) with CloudFormation.
 
-[← กลับหน้าหลัก](../README.md)
+[← Back to main page](../README.md)
 
-## ก่อนเริ่ม
+## Before you start
 
-AWS account ที่ล็อกอินด้วยผู้ใช้ที่มีสิทธิ์จัดการ CloudFormation และ AWS Budgets
+You need an AWS account, signed in as a user with permission to manage CloudFormation and AWS Budgets.
 
-## เลือกวิธีติดตั้ง
+## Choose an installation method
 
-| | แบบที่ 1: Cloud Shell (แนะนำ) | แบบที่ 2: หน้าเว็บ |
+| | Option 1: Cloud Shell (recommended) | Option 2: Web console |
 |---|---|---|
-| ไฟล์ที่ใช้ | `deploy.sh` ไฟล์เดียว | `budget-alerts.yaml` |
-| เหมาะกับ | รันคำสั่งเดียวจบ | คนที่อยากกดเอง |
+| File needed | `deploy.sh` only | `budget-alerts.yaml` |
+| Best for | Doing it all with one command | People who prefer to click through it |
 
-ใช้แบบใดแบบหนึ่งเท่านั้น
+Use only one of the two options.
 
-## แบบที่ 1: Cloud Shell
+## Option 1: Cloud Shell
 
-### ขั้นที่ 1: เปิด CloudShell
+### Step 1: Open CloudShell
 
-เข้า AWS Console แล้วกดไอคอน **CloudShell** `>_` ที่แถบด้านบน
+Open the AWS Console and click the **CloudShell** icon `>_` in the top bar.
 
-### ขั้นที่ 2: อัปโหลดไฟล์
+### Step 2: Upload the file
 
-กด **Actions > Upload file** แล้วเลือก `deploy.sh`
+Click **Actions > Upload file** and select `deploy.sh`.
 
-### ขั้นที่ 3: รัน
+### Step 3: Run it
 
-เปลี่ยนเป็นอีเมลของคุณก่อน
+Replace the address with your own email first.
 
 ```bash
 bash deploy.sh --email you@example.com
 ```
 
-รอจนขึ้น `Done.`
+Wait until you see `Done.`
 
-### ขั้นที่ 4: ยืนยันอีเมล
+### Step 4: Confirm your email
 
 > [!WARNING]
-> ถ้าไม่ยืนยัน จะไม่ได้รับแจ้งเตือน
+> If you do not confirm, you will not receive any alerts.
 
-เปิดอีเมลจาก AWS แล้วกดลิงก์ยืนยัน**ภายใน 12 ชั่วโมง** ในเบราว์เซอร์ที่ล็อกอิน account เดียวกัน
+Open the email from AWS and click the confirmation link **within 12 hours**, in a browser signed in to the same account.
 
-### ขั้นที่ 5: ตรวจผล
+### Step 5: Check the result
 
-เปิด **Billing and Cost Management > Budgets** ต้องเห็น budget 2 ตัว และสถานะอีเมลเป็น **Active**
+Open **Billing and Cost Management > Budgets**. You should see 2 budgets, and the email status should be **Active**.
 
-### ค่าที่ตั้งได้
+### Options
 
-| ตัวเลือก | Default | ค่าที่รับ |
+| Option | Default | Accepted values |
 |---|---|---|
-| `--email` | ไม่มี | **ต้องใส่** อีเมล 1 ที่อยู่ |
-| `--daily` | `0` | `0` หรือ `0.01` ถึง `999999.99` USD |
-| `--monthly` | `0` | `0` หรือ `0.01` ถึง `999999.99` USD |
-| `--warn1` | `50` | `0` ถึง `99` (`0` = ปิด) |
-| `--warn2` | `80` | `0` ถึง `99` (`0` = ปิด) |
+| `--email` | None | **Required**, 1 email address |
+| `--daily` | `0` | `0`, or `0.01` to `999999.99` USD |
+| `--monthly` | `0` | `0`, or `0.01` to `999999.99` USD |
+| `--warn1` | `50` | `0` to `99` (`0` = off) |
+| `--warn2` | `80` | `0` to `99` (`0` = off) |
 
-### เปลี่ยนงบ
+### Change the budget
 
-รันซ้ำพร้อมค่าทั้งหมดที่ต้องการ
+Run the script again with all the values you want.
 
 ```bash
 bash deploy.sh --email you@example.com --daily 5 --monthly 100
 ```
 
-### ลบออก
+### Remove
 
 ```bash
 bash deploy.sh --delete
 ```
 
-## แบบที่ 2: หน้าเว็บ CloudFormation
+## Option 2: CloudFormation web console
 
-### ขั้นที่ 1: เปิด CloudFormation
+### Step 1: Open CloudFormation
 
-เข้า AWS Console เลือก region **US East (N. Virginia) `us-east-1`** แล้วเปิด **CloudFormation**
+Open the AWS Console, select the **US East (N. Virginia) `us-east-1`** region, then open **CloudFormation**.
 
-### ขั้นที่ 2: อัปโหลด template
+### Step 2: Upload the template
 
-1. กด **Create stack > With new resources (standard)**
-2. เลือก **Upload a template file** แล้วเลือก `budget-alerts.yaml`
-3. กด **Next**
+1. Click **Create stack > With new resources (standard)**
+2. Select **Upload a template file**, then choose `budget-alerts.yaml`
+3. Click **Next**
 
-### ขั้นที่ 3: ใส่ค่า
+### Step 3: Enter the values
 
-| ช่อง | ใส่อะไร |
+| Field | Value |
 |---|---|
 | Stack name | `budget-alerts` |
-| Alert email | **อีเมลของคุณ** (ต้องแก้) |
-| ช่องอื่น | ปล่อยค่าเริ่มต้นไว้ได้ |
+| Alert email | **Your email** (must be changed) |
+| Other fields | You can keep the defaults |
 
-กด **Next** จนถึง **Submit** แล้วรอสถานะ `CREATE_COMPLETE`
+Click **Next** until you reach **Submit**, then wait for the status `CREATE_COMPLETE`.
 
-### ขั้นที่ 4: ยืนยันอีเมลและตรวจผล
+### Step 4: Confirm your email and check the result
 
-ทำเหมือนขั้นที่ 4 และ 5 ของแบบที่ 1
+Follow steps 4 and 5 of Option 1.
 
-### เปลี่ยนงบ
+### Change the budget
 
-เลือก stack แล้วกด **Update > Use existing template** แก้ตัวเลข แล้วกด **Submit**
+Select the stack, click **Update > Use existing template**, change the amounts, then click **Submit**.
 
-### ลบออก
+### Remove
 
-เลือก stack `budget-alerts` แล้วกด **Delete**
+Select the `budget-alerts` stack and click **Delete**.
 
-## ข้อจำกัด
+## Limitations
 
-- ข้อมูลค่าใช้จ่ายไม่ใช่ real-time การเตือนอาจช้าได้ประมาณหนึ่งวัน
-- การเตือนแบบคาดการณ์ต้องมีประวัติการใช้งานประมาณ 5 สัปดาห์
-- การใช้งานที่ยังอยู่ใน Free Tier จะไม่เตือน เพราะไม่มีค่าใช้จ่าย
-- ถ้างบรายวันเป็น `0` และมีค่าใช้จ่ายประจำ จะได้อีเมลแทบทุกวัน
+- Cost data is not real-time. Alerts can be delayed by about a day.
+- Forecasted alerts need about 5 weeks of usage history.
+- Usage that is still within the Free Tier does not trigger alerts, because it costs nothing.
+- If the daily budget is `0` and you have regular spend, you will get an email almost every day.
 
-## เอกสารอ้างอิง
+## References
 
 - [AWS::Budgets::Budget](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-resource-budgets-budget.html)
 - [Best practices for AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html)
-- [การยืนยันอีเมล](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-email-recipients.html)
+- [Email confirmation](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-email-recipients.html)

@@ -1,73 +1,73 @@
 # Cloud Budget Alerts
 
-แจ้งเตือนค่าใช้จ่าย **AWS, Azure และ Google Cloud** ทางอีเมล รันคำสั่งเดียวใน Cloud Shell ของแต่ละเจ้า **โดยไม่มีค่าใช้จ่าย**
+Email alerts for **AWS, Azure and Google Cloud** spending. Run one command in each provider's Cloud Shell, **at no cost**.
 
-ค่าเริ่มต้นคือ **เตือนทันทีที่มีค่าใช้จ่าย** เหมาะกับ account ที่ไม่ควรมีค่าใช้จ่ายเลย เมื่อเริ่มใช้งานจริงก็แค่รันซ้ำพร้อมใส่งบ
+By default you are **alerted as soon as there is any spend**, which suits accounts that should not cost anything. Once you start using the account for real, just run the command again with a budget.
 
 > [!IMPORTANT]
-> ระบบนี้**แจ้งเตือนเท่านั้น** ไม่ได้หยุด resource และไม่ได้จำกัดยอดบิล
+> This project **only sends alerts**. It does not stop resources or cap your bill.
 
-## เริ่มใช้งาน
+## Getting started
 
-มี 2 แบบ เลือกแบบใดแบบหนึ่ง
+There are two options. Choose one.
 
-### แบบที่ 1: Cloud Shell (แนะนำ)
+### Option 1: Cloud Shell (recommended)
 
-ใช้ `deploy.sh` ของ cloud นั้น**ไฟล์เดียว** อัปโหลดเข้า Cloud Shell แล้วรัน
+You need **only one file**: the `deploy.sh` for your cloud. Upload it to Cloud Shell and run it.
 
 ```bash
 bash deploy.sh --email you@example.com
 ```
 
-### แบบที่ 2: หน้าเว็บ
+### Option 2: Web console
 
-อัปโหลด template แล้วกรอกค่าในหน้าเว็บ ไม่ต้องใช้คำสั่ง
+Upload the template and fill in the values in the web console. No commands needed.
 
-### คู่มือ step by step
+### Step-by-step guides
 
-| Cloud | แบบที่ 1 | แบบที่ 2 | คู่มือ |
+| Cloud | Option 1 | Option 2 | Guide |
 |---|---|---|---|
 | **AWS** | `aws/deploy.sh` | `aws/budget-alerts.yaml` | [aws/README.md](aws/README.md) |
 | **Azure** | `azure/deploy.sh` | `azure/azuredeploy.json` | [azure/README.md](azure/README.md) |
-| **Google Cloud** | `gcp/deploy.sh` | กรอกเองในหน้าเว็บ | [gcp/README.md](gcp/README.md) |
+| **Google Cloud** | `gcp/deploy.sh` | Fill in the web console manually | [gcp/README.md](gcp/README.md) |
 
-## คำสั่งที่ใช้บ่อย (แบบที่ 1)
+## Common commands (Option 1)
 
-| ต้องการ | คำสั่ง |
+| Goal | Command |
 |---|---|
-| เตือนทันทีที่มีค่าใช้จ่าย | `bash deploy.sh --email you@example.com` |
-| ตั้งงบเดือนละ 100 | `bash deploy.sh --email you@example.com --monthly 100` |
-| ปรับ % เตือนล่วงหน้า | `bash deploy.sh --email you@example.com --monthly 100 --warn1 60 --warn2 90` |
-| ลบออก | `bash deploy.sh --delete` |
-| ดูตัวเลือกทั้งหมด | `bash deploy.sh --help` |
+| Alert as soon as there is any spend | `bash deploy.sh --email you@example.com` |
+| Set a monthly budget of 100 | `bash deploy.sh --email you@example.com --monthly 100` |
+| Change the early warning percentages | `bash deploy.sh --email you@example.com --monthly 100 --warn1 60 --warn2 90` |
+| Remove the alerts | `bash deploy.sh --delete` |
+| Show all options | `bash deploy.sh --help` |
 
 > [!NOTE]
-> ใส่ค่าให้ครบทุกครั้งที่รัน ตัวเลือกที่ไม่ได้ใส่จะกลับเป็นค่าเริ่มต้น
+> Pass every value you want each time you run the script. Any option you leave out goes back to its default.
 
-## เตือนเมื่อไร
+## When alerts are sent
 
-| การเตือน | งบเป็น `0` | งบมากกว่า `0` | AWS | Azure | GCP |
+| Alert | Budget is `0` | Budget is above `0` | AWS | Azure | GCP |
 |---|---|---|:---:|:---:|:---:|
-| รายวัน ใช้จริง | เกิน 0.01 | เกินงบรายวัน | ✅ | - | - |
-| รายเดือน ใช้จริง | 0.01 | ถึงงบ 100% | ✅ | ✅ | ✅ |
-| รายเดือน คาดการณ์ | 0.01 | ถึงงบ 100% | ✅ | ✅ | ✅ |
-| รายเดือน เตือนล่วงหน้า | ไม่ใช้ | 50% และ 80% (ปรับได้) | ✅ | ✅ | ✅ |
+| Daily, actual | Above 0.01 | Above the daily budget | ✅ | - | - |
+| Monthly, actual | 0.01 | 100% of the budget | ✅ | ✅ | ✅ |
+| Monthly, forecasted | 0.01 | 100% of the budget | ✅ | ✅ | ✅ |
+| Monthly, early warning | Not used | 50% and 80% (adjustable) | ✅ | ✅ | ✅ |
 
-Azure และ Google Cloud ไม่มีงบแบบรายวัน
+Azure and Google Cloud do not offer daily budgets.
 
-ตัวเลขงบของ AWS เป็น **USD** ส่วน Azure และ Google Cloud เป็น**สกุลเงินที่เรียกเก็บ**
+AWS budget amounts are in **USD**. Azure and Google Cloud amounts are in your **billing currency**.
 
-## ทำไมไม่มีค่าใช้จ่าย
+## Why it costs nothing
 
-| Cloud | สิ่งที่ใช้ | ข้อควรระวัง |
+| Cloud | What it uses | What to avoid |
 |---|---|---|
-| AWS | CloudShell, CloudFormation, AWS Budgets แบบแจ้งเตือน | อย่าเพิ่ม Budget Actions เกิน 2 budget และอย่าเปิด Budgets Reports |
-| Azure | Cloud Shell, Cost Management budgets | เลือก **No storage account required** ตอนเปิด Cloud Shell |
-| Google Cloud | Cloud Shell, Cloud Billing budgets, ช่องทางอีเมล 1 ช่อง | อย่าสร้าง alerting policy เพิ่มใน Cloud Monitoring |
+| AWS | CloudShell, CloudFormation, AWS Budgets (alerts only) | Do not add Budget Actions to more than 2 budgets, and do not turn on Budgets Reports |
+| Azure | Cloud Shell, Cost Management budgets | Select **No storage account required** when you open Cloud Shell |
+| Google Cloud | Cloud Shell, Cloud Billing budgets, 1 email notification channel | Do not create additional alerting policies in Cloud Monitoring |
 
-ราคาเปลี่ยนได้ ตรวจล่าสุดเมื่อธันวาคม 2026
+Prices can change. Last checked in December 2026.
 
-## โครงสร้าง
+## Project structure
 
 ```text
 cloud-budget-alerts/
@@ -77,14 +77,14 @@ cloud-budget-alerts/
 │   └── README.md
 ├── azure/
 │   ├── deploy.sh
-│   ├── azuredeploy.json         สร้างจาก Bicep
-│   ├── budget-alerts.bicep      ไฟล์ต้นฉบับ แก้ที่นี่
+│   ├── azuredeploy.json         Generated from Bicep
+│   ├── budget-alerts.bicep      Source file, edit here
 │   └── README.md
 ├── gcp/
 │   ├── deploy.sh
 │   └── README.md
 ├── tools/
-│   └── sync-templates.sh        คัดลอก template เข้า deploy.sh
+│   └── sync-templates.sh        Copies the templates into deploy.sh
 ├── .gitattributes
 ├── .gitignore
 └── README.md
@@ -92,15 +92,15 @@ cloud-budget-alerts/
 
 ## Security
 
-- ไม่มี secret, access key หรืออีเมลจริงในไฟล์ และไม่เปิด endpoint สาธารณะ
-- Script ใช้สิทธิ์ของผู้ใช้ที่ล็อกอิน Cloud Shell อยู่ ไม่สร้าง key, role หรือ service account
-- Script ตรวจค่าที่ใส่ก่อนเรียกใช้ cloud
-- **อย่า commit อีเมลจริง** ให้ใส่ตอนรันคำสั่ง
-- ใช้บัญชีที่เปิด MFA และอย่าใช้ AWS root user
+- The files contain no secrets, access keys or real email addresses, and no public endpoints are opened.
+- The scripts use the permissions of the user signed in to Cloud Shell. They do not create keys, roles or service accounts.
+- The scripts validate your input before calling the cloud provider.
+- **Do not commit real email addresses.** Pass them when you run the command.
+- Use an account with MFA enabled, and do not use the AWS root user.
 
-## ตรวจไฟล์หลังแก้ไข
+## Checking files after changes
 
-`deploy.sh` ของ AWS และ Azure มีสำเนา template อยู่ข้างใน ให้แก้ที่ไฟล์ template แล้วรัน sync ทุกครั้ง
+The AWS and Azure `deploy.sh` files contain a copy of the template. Edit the template file, then run the sync every time.
 
 ```bash
 az bicep build --file azure/budget-alerts.bicep --outfile azure/azuredeploy.json
