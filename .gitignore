@@ -1,0 +1,16 @@
+# Personal settings (email addresses, limits)
+*.local.*
+
+# Credentials: never commit
+.env
+.env.*
+*.pem
+*.key
+.aws/
+credentials*.json
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

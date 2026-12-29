@@ -1,0 +1,240 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+# =============================================================================
+# AWS cost alerts by email
+#
+# Creates two AWS Budgets for the whole account:
+#   * Daily   - actual cost
+#   * Monthly - actual cost, forecasted cost and two early warnings
+#
+# A limit of 0 means "alert on any spend". See README.md in this folder for deployment steps.
+#
+# Security notes
+#   * Creates no IAM roles, policies, access keys, SNS topics or public endpoints.
+#   * Holds no secrets. The email address is a parameter; do not commit a real one.
+#   * Alerts only. It never stops or deletes resources, and does not cap the bill.
+# =============================================================================
+Description: >-
+  Daily and monthly AWS cost alerts by email. A limit of 0 alerts on any spend.
+  Alert only - does not stop resources.
+
+# -----------------------------------------------------------------------------
+# Metadata: controls how the parameters are grouped and labelled in the console
+# -----------------------------------------------------------------------------
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: "1. Who gets the alerts (required)"
+        Parameters:
+          - AlertEmail
+      - Label:
+          default: "2. Cost limits in USD (0 = alert on any spend)"
+        Parameters:
+          - DailyLimitUSD
+          - MonthlyLimitUSD
+      - Label:
+          default: "3. Early warnings, percent of the monthly limit (0 = off)"
+        Parameters:
+          - WarnPercent1
+          - WarnPercent2
+      - Label:
+          default: "4. Advanced"
+        Parameters:
+          - IncludeCredits
+    ParameterLabels:
+      AlertEmail:
+        default: Alert email
+      DailyLimitUSD:
+        default: Daily limit (USD)
+      MonthlyLimitUSD:
+        default: Monthly limit (USD)
+      WarnPercent1:
+        default: First warning (%)
+      WarnPercent2:
+        default: Second warning (%)
+      IncludeCredits:
+        default: Subtract AWS credits from cost?
+
+# -----------------------------------------------------------------------------
+# Parameters: every input has a default and only accepts valid values.
+#
+# The numbers are typed as String so that AllowedPattern can reject input such
+# as "$5", "1,000" or "0.0" before anything is created.
+# -----------------------------------------------------------------------------
+Parameters:
+  AlertEmail:
+    Type: String
+    # Placeholder on purpose: the rule below blocks deployment until it is changed.
+    Default: you@example.com
+    Description: REQUIRED - replace with the email address that receives the alerts.
+    MaxLength: 254
+    AllowedPattern: '^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$'
+    ConstraintDescription: Must be one valid email address, for example name@company.com.
+
+  DailyLimitUSD:
+    Type: String
+    Default: "0"
+    Description: Alert when one day costs more than this. 0 = alert on any spend. Example - 5
+    AllowedPattern: '^(0|0\.(0[1-9]|[1-9][0-9]?)|[1-9][0-9]{0,5}(\.[0-9]{1,2})?)$'
+    ConstraintDescription: Must be 0, or 0.01 to 999999.99. Digits only, no currency sign or comma.
+
+  MonthlyLimitUSD:
+    Type: String
+    Default: "0"
+    Description: Alert when the month costs, or is forecast to cost, more than this. 0 = alert on any spend. Example - 100
+    AllowedPattern: '^(0|0\.(0[1-9]|[1-9][0-9]?)|[1-9][0-9]{0,5}(\.[0-9]{1,2})?)$'
+    ConstraintDescription: Must be 0, or 0.01 to 999999.99. Digits only, no currency sign or comma.
+
+  WarnPercent1:
+    Type: String
+    Default: "50"
+    Description: Warn when actual cost passes this percent of the monthly limit. 0 = off. Ignored when the monthly limit is 0.
+    AllowedPattern: '^(0|[1-9][0-9]?)$'
+    ConstraintDescription: Must be a whole number from 0 to 99, without a percent sign.
+
+  WarnPercent2:
+    Type: String
+    Default: "80"
+    Description: Warn when actual cost passes this percent of the monthly limit. 0 = off. Ignored when the monthly limit is 0.
+    AllowedPattern: '^(0|[1-9][0-9]?)$'
+    ConstraintDescription: Must be a whole number from 0 to 99, without a percent sign.
+
+  IncludeCredits:
+    Type: String
+    Default: "false"
+    Description: Keep false to see real usage. With true, credits lower the cost and can hide spending until they run out.
+    AllowedValues: ["true", "false"]
+
+# -----------------------------------------------------------------------------
+# Rules: checks across parameters, run before any resource is created
+# -----------------------------------------------------------------------------
+Rules:
+  EmailMustBeChanged:
+    Assertions:
+      - Assert: !Not [!Equals [!Ref AlertEmail, you@example.com]]
+        AssertDescription: Replace AlertEmail with your own email address.
+
+  # AWS rejects two identical notifications on the same budget.
+  WarningsMustDiffer:
+    Assertions:
+      - Assert: !Or
+          - !Equals [!Ref WarnPercent1, "0"]
+          - !Not [!Equals [!Ref WarnPercent1, !Ref WarnPercent2]]
+        AssertDescription: WarnPercent1 and WarnPercent2 must differ. Use 0 to turn one off.
+
+# -----------------------------------------------------------------------------
+# Conditions
+#
+# Zero-spend mode (limit = 0): the budget is set to 1 USD and alerts at 1 percent,
+# so it fires above 0.01 USD. Otherwise it alerts at 100 percent of the limit.
+# -----------------------------------------------------------------------------
+Conditions:
+  DailyIsZero: !Equals [!Ref DailyLimitUSD, "0"]
+  MonthlyIsZero: !Equals [!Ref MonthlyLimitUSD, "0"]
+  # Early warnings only make sense when there is a real monthly limit.
+  UseWarning1: !And
+    - !Not [!Condition MonthlyIsZero]
+    - !Not [!Equals [!Ref WarnPercent1, "0"]]
+  UseWarning2: !And
+    - !Not [!Condition MonthlyIsZero]
+    - !Not [!Equals [!Ref WarnPercent2, "0"]]
+
+# -----------------------------------------------------------------------------
+# Resources
+#
+# BudgetName is left out on purpose. CloudFormation replaces a budget when its
+# email or threshold changes, and a fixed name would clash with the old budget.
+# -----------------------------------------------------------------------------
+Resources:
+  DailyCostBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetType: COST
+        TimeUnit: DAILY
+        BudgetLimit:
+          Amount: !If [DailyIsZero, 1, !Ref DailyLimitUSD]
+          Unit: USD
+        CostTypes:
+          IncludeCredit: !Ref IncludeCredits
+          # Refunds would lower the total and could hide new spending.
+          IncludeRefund: false
+      NotificationsWithSubscribers:
+        # Daily budgets support ACTUAL only. AWS does not offer a daily forecast.
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: PERCENTAGE
+            Threshold: !If [DailyIsZero, 1, 100]
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+
+  MonthlyCostBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !If [MonthlyIsZero, 1, !Ref MonthlyLimitUSD]
+          Unit: USD
+        CostTypes:
+          IncludeCredit: !Ref IncludeCredits
+          IncludeRefund: false
+      # AWS allows up to 5 notifications per budget. This uses at most 4.
+      NotificationsWithSubscribers:
+        # Limit passed: money already spent
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: PERCENTAGE
+            Threshold: !If [MonthlyIsZero, 1, 100]
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        # Limit expected to be passed by month end (needs about 5 weeks of history)
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: PERCENTAGE
+            Threshold: !If [MonthlyIsZero, 1, 100]
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        # First early warning
+        - !If
+          - UseWarning1
+          - Notification:
+              NotificationType: ACTUAL
+              ComparisonOperator: GREATER_THAN
+              ThresholdType: PERCENTAGE
+              Threshold: !Ref WarnPercent1
+            Subscribers:
+              - SubscriptionType: EMAIL
+                Address: !Ref AlertEmail
+          - !Ref AWS::NoValue
+        # Second early warning
+        - !If
+          - UseWarning2
+          - Notification:
+              NotificationType: ACTUAL
+              ComparisonOperator: GREATER_THAN
+              ThresholdType: PERCENTAGE
+              Threshold: !Ref WarnPercent2
+            Subscribers:
+              - SubscriptionType: EMAIL
+                Address: !Ref AlertEmail
+          - !Ref AWS::NoValue
+
+# -----------------------------------------------------------------------------
+# Outputs: names to look for on the AWS Budgets page. The email is not exposed.
+# -----------------------------------------------------------------------------
+Outputs:
+  DailyBudgetName:
+    Description: Name of the daily budget
+    Value: !Ref DailyCostBudget
+  MonthlyBudgetName:
+    Description: Name of the monthly budget
+    Value: !Ref MonthlyCostBudget

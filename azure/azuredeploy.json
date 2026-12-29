@@ -1,0 +1,121 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.50.24.23643",
+      "templateHash": "11623248375485322109"
+    },
+    "name": "Azure budget alerts",
+    "description": "Monthly Azure cost alerts by email. A limit of 0 alerts on any spend. Alert only."
+  },
+  "parameters": {
+    "alertEmail": {
+      "type": "string",
+      "minLength": 6,
+      "maxLength": 254,
+      "metadata": {
+        "description": "REQUIRED. Email address that receives the alerts."
+      }
+    },
+    "monthlyLimit": {
+      "type": "int",
+      "defaultValue": 0,
+      "minValue": 0,
+      "maxValue": 999999,
+      "metadata": {
+        "description": "Alert when the month costs, or is forecast to cost, more than this. Whole number in your billing currency. 0 = alert on any spend."
+      }
+    },
+    "warnPercent1": {
+      "type": "int",
+      "defaultValue": 50,
+      "minValue": 0,
+      "maxValue": 99,
+      "metadata": {
+        "description": "Warn when actual cost passes this percent of the monthly limit. 0 = off. Ignored when the monthly limit is 0."
+      }
+    },
+    "warnPercent2": {
+      "type": "int",
+      "defaultValue": 80,
+      "minValue": 0,
+      "maxValue": 99,
+      "metadata": {
+        "description": "Second warning, as a percent of the monthly limit. 0 = off. Ignored when the monthly limit is 0."
+      }
+    },
+    "startDate": {
+      "type": "string",
+      "defaultValue": "[utcNow('yyyy-MM-01')]",
+      "minLength": 10,
+      "maxLength": 10,
+      "metadata": {
+        "description": "First day of the month the budget starts, as YYYY-MM-01. Leave the default the first time. When UPDATING later, enter the original date."
+      }
+    }
+  },
+  "variables": {
+    "budgetName": "budget-alerts-monthly",
+    "isZeroSpend": "[equals(parameters('monthlyLimit'), 0)]",
+    "budgetAmount": "[if(variables('isZeroSpend'), 1, parameters('monthlyLimit'))]",
+    "limitThreshold": "[if(variables('isZeroSpend'), 1, 100)]",
+    "useWarning1": "[and(not(variables('isZeroSpend')), greater(parameters('warnPercent1'), 0))]",
+    "useWarning2": "[and(and(not(variables('isZeroSpend')), greater(parameters('warnPercent2'), 0)), not(equals(parameters('warnPercent2'), parameters('warnPercent1'))))]",
+    "limitNotifications": {
+      "actualLimit": {
+        "enabled": true,
+        "operator": "GreaterThan",
+        "threshold": "[variables('limitThreshold')]",
+        "thresholdType": "Actual",
+        "contactEmails": [
+          "[parameters('alertEmail')]"
+        ]
+      },
+      "forecastLimit": {
+        "enabled": true,
+        "operator": "GreaterThan",
+        "threshold": "[variables('limitThreshold')]",
+        "thresholdType": "Forecasted",
+        "contactEmails": [
+          "[parameters('alertEmail')]"
+        ]
+      }
+    },
+    "warning1Notification": "[if(variables('useWarning1'), createObject('actualWarning1', createObject('enabled', true(), 'operator', 'GreaterThan', 'threshold', parameters('warnPercent1'), 'thresholdType', 'Actual', 'contactEmails', createArray(parameters('alertEmail')))), createObject())]",
+    "warning2Notification": "[if(variables('useWarning2'), createObject('actualWarning2', createObject('enabled', true(), 'operator', 'GreaterThan', 'threshold', parameters('warnPercent2'), 'thresholdType', 'Actual', 'contactEmails', createArray(parameters('alertEmail')))), createObject())]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Consumption/budgets",
+      "apiVersion": "2024-08-01",
+      "name": "[variables('budgetName')]",
+      "properties": {
+        "category": "Cost",
+        "amount": "[variables('budgetAmount')]",
+        "timeGrain": "Monthly",
+        "timePeriod": {
+          "startDate": "[parameters('startDate')]"
+        },
+        "notifications": "[union(variables('limitNotifications'), variables('warning1Notification'), variables('warning2Notification'))]"
+      }
+    }
+  ],
+  "outputs": {
+    "budgetName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the budget in Cost Management."
+      },
+      "value": "[variables('budgetName')]"
+    },
+    "budgetStartDate": {
+      "type": "string",
+      "metadata": {
+        "description": "Keep this date. It is needed when you update the budget."
+      },
+      "value": "[parameters('startDate')]"
+    }
+  }
+}
